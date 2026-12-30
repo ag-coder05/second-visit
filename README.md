@@ -241,6 +241,77 @@ Observed churn labels are used only after customer selection.
 Expected-value targeting generated the highest simulated profit
 in every evaluation window.
 
+## Stretch 1 — Customer slice audit
+
+I evaluated the model and targeting policies separately across
+customer type, purchase behaviour and geography.
+
+Each policy was applied to the full eligible population before
+calculating segment-level outcomes, preserving the original
+campaign budget.
+
+### Final test results
+
+| Segment | Customers | Actual churn | ROC-AUC | Net profit | ROI |
+|---|---:|---:|---:|---:|---:|
+| Retail | 1,874 | 31.38% | 0.7300 | $3,000.28 | 119.77% |
+| Wholesale proxy | 30 | 6.67% | 0.9643 | $321.18 | 93.10% |
+| Repeat buyers | 1,331 | 22.16% | 0.7184 | $1,368.05 | 76.64% |
+| Single-order buyers | 573 | 51.48% | 0.5413 | $1,953.41 | 183.42% |
+| UK | 1,705 | 31.20% | 0.7390 | $2,261.89 | 110.88% |
+| International | 199 | 29.15% | 0.6939 | $1,059.57 | 130.81% |
+
+Financial results use expected-value targeting under the default
+campaign assumptions.
+
+Each pair of rows represents a separate partition of the same
+customer population. Profit should be summed within a dimension
+only.
+
+### Main findings
+
+- Retail customers contributed 90.33% of simulated net profit.
+- Single-order customers contributed 58.81% of profit despite
+  having the weakest churn-ranking performance.
+- The single-order segment had the largest average probability
+  overestimation at 19.69 percentage points.
+- International customers represented 10.45% of the population
+  and contributed 31.90% of profit.
+- Wholesale performance estimates are uncertain because this
+  segment contains only 30 customers and two observed churners.
+
+### Wholesale sensitivity
+
+After excluding wholesale-proxy customers and reallocating the
+original budget, expected-value targeting generated $3,083.91
+in simulated profit with a 108.21% ROI.
+
+The strategy retained approximately 92.85% of its original
+profit in this scenario.
+
+### Profit concentration
+
+| Largest positive contributions removed | Remaining net profit |
+|---|---:|
+| Top 1 | $2,776.06 |
+| Top 5 | $1,718.97 |
+| Top 10 | $1,033.38 |
+| Top 20 | -$33.61 |
+
+The 20 largest positive contributions accounted for 62.75%
+of all positive simulated profit.
+
+This retrospective analysis removes contributions without
+reallocating the campaign budget. It highlights sensitivity
+to a relatively small number of high-value outcomes.
+
+### Supporting reports
+
+- [Segment model performance](reports/slice_model_metrics.csv)
+- [Segment policy performance](reports/slice_policy_metrics.csv)
+- [Wholesale sensitivity](reports/wholesale_sensitivity.csv)
+- [Profit concentration](reports/profit_concentration.csv)
+
 ## Limitations
 
 - The assumed save rate has not been established through a
@@ -286,6 +357,7 @@ python -m src.features
 python -m src.backtest
 python -m src.model
 python -m src.policies
+python -m src.slices
 ```
 
 To run the tests:

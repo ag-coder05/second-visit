@@ -21,7 +21,7 @@ from src.policies import (
     build_customer_decisions,
     compare_policies,
 )
-
+from app.slice_view import render_slice_audit
 
 RESULTS_DIR = ROOT / "results"
 REPORT_DIR = ROOT / "reports"
@@ -839,7 +839,8 @@ def render_evidence():
             "The final September point above 90% predicted risk "
             "contains only one customer. Extreme bins can be unstable."
         )
-
+    with st.expander("Who benefits from the campaign?"):
+        render_slice_audit()
     with st.expander("Did the strategy work across different seasons?"):
         historical = read_report("policy_backtest.csv")
 
