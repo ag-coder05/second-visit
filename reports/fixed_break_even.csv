@@ -1,0 +1,4 @@
+policy,strategy,contacts,campaign_cost,observed_churner_spend,break_even_save_rate_pct,break_even_margin_pct
+A,Recency,190,2850,22201.92,42.789092114555864,51.34691053746704
+B,Churn risk,190,2850,14271.61,66.56572033568742,79.8788644028249
+C,Expected value,190,2850,82286.15,11.545077756098689,13.854093307318427

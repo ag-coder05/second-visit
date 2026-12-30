@@ -15,16 +15,17 @@ and evaluated their simulated financial outcomes on future time windows.
 
 ## Recommendation
 
-Allocate the $2,850 retention budget to the 190 customers with the
-highest positive expected net value, as this strategy outperformed both
-alternatives across all four evaluation windows.
+Prioritise the 190 customers with the highest positive expected
+net value within the $2,850 retention budget, as this strategy
+outperformed both alternatives across all four evaluation windows.
 
-On the final test window, it generated $3,321 in simulated net profit
-and a 116.54% ROI, outperforming churn-only targeting by $5,101.
+At a 25% save rate and 30% gross margin, the final backtest
+generated $3,321 in simulated net profit and a 116.54% ROI,
+with a 95% customer-bootstrap profit interval of $1,700–$5,531.
 
-The biggest risk is that the assumed 25% save rate has not been validated
-experimentally, so the business should test the campaign against a
-randomised control group before scaling it.
+The biggest risk is the unverified save rate, so run a randomised
+pilot to establish whether campaign effectiveness exceeds the
+estimated 11.55% break-even rate for the original customer selection.
 
 ## Final campaign results
 
@@ -394,6 +395,108 @@ observed churn prevalence and probability calibration together.
 - [Monthly transaction activity](reports/monthly_seasonality.csv)
 - [Observed and predicted churn](reports/target_drift.csv)
 
+## Stretch 3 — Profit uncertainty and break-even analysis
+
+### Bootstrap confidence intervals
+
+I generated 1,000 customer-level bootstrap samples from the
+1,904 customers in the final test window, using random seed 42.
+
+Each sample was drawn with replacement. All three targeting
+policies were reapplied to the same resampled population with
+the original $2,850 budget.
+
+The 95% percentile confidence intervals use the 2.5th and
+97.5th percentiles of the resulting profit distributions.
+
+| Strategy | Original profit | Lower 95% | Upper 95% | Profitable resamples |
+|---|---:|---:|---:|---:|
+| Recency | -$1,184.86 | -$1,553.86 | -$819.37 | 0% |
+| Churn risk | -$1,779.63 | -$1,946.69 | -$1,614.86 | 0% |
+| Expected value | $3,321.46 | $1,700.01 | $5,530.92 | 100% |
+
+Expected-value targeting remained profitable in all 1,000
+customer resamples under the default campaign assumptions.
+
+### Paired policy comparisons
+
+Evaluating all policies on the same resamples allows direct
+comparison of their financial outcomes.
+
+| Comparison | Profit difference | Lower 95% | Upper 95% |
+|---|---:|---:|---:|
+| Expected value vs recency | $4,506.32 | $2,822.17 | $6,792.36 |
+| Expected value vs churn risk | $5,101.09 | $3,493.86 | $7,310.64 |
+| Churn risk vs recency | -$594.77 | -$979.32 | -$211.62 |
+
+Expected-value targeting outperformed both alternatives in
+every paired bootstrap resample.
+
+These intervals describe customer sampling uncertainty conditional
+on the fitted model, observed evaluation period and campaign
+assumptions. They do not capture uncertainty in the causal
+effectiveness of customer retention offers.
+
+### Break-even analysis
+
+I evaluated gross margins and save rates between 0% and 60%
+in five-percentage-point increments, producing 169 scenarios
+per strategy and 507 policy scenarios in total.
+
+Customer selection was recalculated for each combination while
+holding the budget and contact cost fixed.
+
+The interactive application includes a heatmap for each policy.
+
+### Fixed-selection break-even thresholds
+
+| Strategy | Required save rate at 30% margin | Required margin at 25% save rate |
+|---|---:|---:|
+| Recency | 42.79% | 51.35% |
+| Churn risk | 66.57% | 79.88% |
+| Expected value | 11.55% | 13.85% |
+
+The required save rate for a fixed customer selection is:
+
+```text
+Total campaign expenditure /
+(Gross margin × Historical spending of selected churners)
+
+### Sensitivity to campaign effectiveness
+
+The following table shows how expected-value targeting performs at different save rates, assuming a fixed gross margin of 30%, a contact cost of $15 and a campaign budget of $2,850.
+
+| Save rate | Contacts | Net profit | ROI |
+|---:|---:|---:|---:|
+| 5% | 30 | -$189.33 | -42.07% |
+| 10% | 127 | -$42.22 | -2.22% |
+| 15% | 190 | $852.88 | 29.93% |
+| 20% | 190 | $2,087.17 | 73.23% |
+| **25%** | **190** | **$3,321.46** | **116.54%** |
+| 30% | 190 | $4,555.75 | 159.85% |
+
+At a 30% gross margin, the first profitable tested save rate for expected-value targeting was **15%**.
+
+The analytical break-even threshold of **11.55%** holds the default customer selection fixed. The scenario grid allows customer selection to change and evaluates save rates in five-percentage-point increments.
+
+When selection changes, increasing the assumed save rate can occasionally reduce simulated profit because additional customers become eligible for contact.
+
+### Business implications
+
+Customer resampling indicates that the expected-value strategy has a consistent advantage under the default campaign assumptions.
+
+Campaign effectiveness remains uncertain. A randomised pilot with an untreated control group would help estimate incremental retained revenue before committing to a wider rollout.
+
+### Supporting reports
+
+- [Bootstrap confidence intervals](reports/bootstrap_summary.csv)
+- [Bootstrap samples](reports/bootstrap_draws.csv)
+- [Paired policy comparisons](reports/bootstrap_differences.csv)
+- [Profit sensitivity grid](reports/profit_heatmap.csv)
+- [Grid break-even results](reports/grid_break_even.csv)
+- [Fixed-selection thresholds](reports/fixed_break_even.csv)
+
+
 ## Limitations
 
 - The assumed save rate has not been established through a
@@ -441,6 +544,7 @@ python -m src.model
 python -m src.policies
 python -m src.slices
 python -m src.drift
+python -m src.uncertainty
 ```
 
 To run the tests:

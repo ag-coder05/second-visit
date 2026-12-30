@@ -1,0 +1,40 @@
+policy,strategy,margin_pct,first_profitable_save_rate_pct,profit_at_first_positive_point
+A,Recency,0,,
+A,Recency,5,,
+A,Recency,10,,
+A,Recency,15,,
+A,Recency,20,,
+A,Recency,25,55.0,202.76400000000058
+A,Recency,30,45.0,147.25919999999996
+A,Recency,35,40.0,258.2687999999998
+A,Recency,40,35.0,258.2687999999998
+A,Recency,45,30.0,147.25919999999996
+A,Recency,50,30.0,480.28799999999956
+A,Recency,55,25.0,202.76400000000058
+A,Recency,60,25.0,480.28799999999956
+B,Churn risk,0,,
+B,Churn risk,5,,
+B,Churn risk,10,,
+B,Churn risk,15,,
+B,Churn risk,20,,
+B,Churn risk,25,,
+B,Churn risk,30,,
+B,Churn risk,35,60.0,147.03809999999976
+B,Churn risk,40,50.0,4.322000000000116
+B,Churn risk,45,45.0,40.00102500000048
+B,Churn risk,50,40.0,4.322000000000116
+B,Churn risk,55,40.0,289.75420000000076
+B,Churn risk,60,35.0,147.03809999999976
+C,Expected value,0,,
+C,Expected value,5,15.0,21.618224999999995
+C,Expected value,10,35.0,142.66674999999987
+C,Expected value,15,5.0,21.618224999999995
+C,Expected value,20,20.0,441.4459999999999
+C,Expected value,25,15.0,235.73062500000015
+C,Expected value,30,15.0,852.8767499999999
+C,Expected value,35,10.0,142.66674999999987
+C,Expected value,40,10.0,441.4459999999999
+C,Expected value,45,10.0,852.8767500000004
+C,Expected value,50,10.0,1264.3075
+C,Expected value,55,10.0,1675.7382500000003
+C,Expected value,60,10.0,2087.169

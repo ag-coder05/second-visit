@@ -23,6 +23,7 @@ from src.policies import (
 )
 from app.slice_view import render_slice_audit
 from app.drift_view import render_drift_analysis
+from app.uncertainty_view import render_uncertainty_analysis
 RESULTS_DIR = ROOT / "results"
 REPORT_DIR = ROOT / "reports"
 STYLE_PATH = ROOT / "app" / "style.css"
@@ -844,6 +845,10 @@ def render_evidence():
 
     with st.expander("How much does customer behaviour change over time?"):
         render_drift_analysis()
+
+    with st.expander("How confident are we in the campaign profit?"):
+        render_uncertainty_analysis()
+        
     with st.expander("Did the strategy work across different seasons?"):
         historical = read_report("policy_backtest.csv")
 

@@ -1,0 +1,4 @@
+comparison,first_policy,second_policy,original_difference,bootstrap_samples,bootstrap_mean,bootstrap_median,bootstrap_std,ci_lower,ci_upper,positive_share_pct,negative_share_pct,zero_share_pct
+Expected value vs Recency,C,A,4506.31725,1000,4598.400942,4515.108375000001,1002.021263294279,2822.171287499999,6792.3611437499985,100.0,0.0,0.0
+Expected value vs Churn risk,C,B,5101.0905,1000,5183.0368229999995,5090.894999999999,988.0691101346227,3493.8554812499997,7310.63570625,100.0,0.0,0.0
+Churn risk vs Recency,B,A,-594.77325,1000,-584.635881,-585.106125,194.1294751430016,-979.3162687500001,-211.61623124999983,0.0,100.0,0.0
