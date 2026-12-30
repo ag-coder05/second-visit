@@ -1,38 +1,316 @@
 # Second Visit
 
-A customer retention analysis using the UCI Online Retail II dataset.
+A customer retention decision tool built using the UCI Online Retail II dataset.
 
-The project explores how an online retailer can allocate a limited
-retention budget by combining customer purchase history, churn
-probabilities and expected financial returns.
+[Live application](https://second-visit-9vetaxr5kmdxqbhpfy43ni.streamlit.app/) · [Source code](https://github.com/ag-coder05/second-visit)
 
-## Approach
+## The business question
 
-- Clean and reconcile transaction data
-- Build customer features using historical transactions
-- Evaluate churn predictions on future time windows
-- Compare three retention targeting strategies
-- Explore campaign decisions through an interactive Streamlit app
+An online retailer has a limited retention budget. Which customers should
+receive an offer when both their probability of leaving and their
+potential future spending vary substantially?
 
-## Run locally
+I compared three targeting strategies using historical customer behaviour
+and evaluated their simulated financial outcomes on future time windows.
 
-Requires Python 3.12.
+## Recommendation
 
-```bash
-uv venv .venv --python 3.12
-uv pip install -r requirements.txt
+Allocate the $2,850 retention budget to the 190 customers with the
+highest positive expected net value, as this strategy outperformed both
+alternatives across all four evaluation windows.
+
+On the final test window, it generated $3,321 in simulated net profit
+and a 116.54% ROI, outperforming churn-only targeting by $5,101.
+
+The biggest risk is that the assumed 25% save rate has not been validated
+experimentally, so the business should test the campaign against a
+randomised control group before scaling it.
+
+## Final campaign results
+
+The final evaluation uses 1,904 eligible customers observed on
+10 September 2011, followed for 90 days.
+
+| Strategy | Contacts | Churners reached | Net profit | ROI |
+|---|---:|---:|---:|---:|
+| Recency | 190 | 85 | -$1,184.86 | -41.57% |
+| Churn risk | 190 | 109 | -$1,779.63 | -62.44% |
+| Expected value | 190 | 55 | $3,321.46 | 116.54% |
+
+Churn-risk targeting identified the most customers who subsequently
+churned. Expected-value targeting generated the highest simulated
+profit by prioritising the financial value of each intervention.
+
+## A. Data preparation
+
+The original workbook contains 1,067,371 transaction lines across
+two worksheets.
+
+Both worksheets include transactions from 1–9 December 2010.
+I matched transaction lines across these worksheets using all eight
+original fields and an occurrence number.
+
+This identified 22,523 duplicated lines representing £377,488.45
+in signed revenue. Repeated lines within an individual worksheet
+were preserved.
+
+### Revenue reconciliation
+
+| Category | Rows | Signed revenue (GBP) |
+|---|---:|---:|
+| Raw total | 1,067,371 | 19,287,250.568 |
+| Worksheet overlap | 22,523 | 377,488.450 |
+| Missing customer ID | 229,328 | 2,724,769.220 |
+| Negative price | 5 | -158,676.140 |
+| Zero price | 6,024 | 0.000 |
+| Retained | 809,491 | 16,343,669.038 |
+
+Each excluded row receives one primary reason. Monetary amounts are
+represented internally in ten-thousandths of a pound to preserve
+fractional unit prices.
+
+The resulting customer table contains 5,939 unique customer IDs.
+
+### Cancellations
+
+Returns are matched against earlier purchases using customer ID,
+product code and unit price. The most recent eligible purchase is
+matched first, with partial returns supported.
+
+| Measure | Result |
+|---|---:|
+| Gross purchases | £17,431,551.18 |
+| Total return value | £1,087,882.14 |
+| Matched return value | £740,557.10 |
+| Unmatched return value | £347,325.04 |
+| Return value matched | 68.07% |
+| Median matched return delay | 10 days |
+| 95th percentile delay | 154 days |
+
+Unmatched credits remain in signed customer spending. Matching is
+approximate because the workbook does not consistently identify
+the original invoice for every refund.
+
+### Other data-quality decisions
+
+- Anonymous transactions are excluded from customer modelling and
+  retained in the financial reconciliation.
+- Wholesale behaviour is approximated using the 99th percentile of
+  order value in the initial training history (£3,185.05).
+- Extreme spending is preserved for financial calculations.
+- Customers appearing in multiple countries retain one identity,
+  using their latest valid purchase country.
+- Seasonal variation is examined using chronological evaluation
+  windows and a Q4 indicator.
+
+## B. Temporal backtesting
+
+An active customer has at least one purchase with positive remaining
+quantity in the 90 days before the cutoff.
+
+Churn is defined as no valid purchase during the next 90 days.
+
+Single-order customers remain eligible because they represent an
+important part of the retention problem.
+
+| Cutoff | Outcome end (exclusive) | Customers | Churn rate |
+|---|---|---:|---:|
+| 2010-07-01 | 2010-09-29 | 2,018 | 42.81% |
+| 2010-10-01 | 2010-12-30 | 2,028 | 36.69% |
+| 2011-01-01 | 2011-04-01 | 2,643 | 57.59% |
+| 2011-04-01 | 2011-06-30 | 1,774 | 41.83% |
+| 2011-09-10 | 2011-12-09 | 1,904 | 30.99% |
+
+The first snapshot provides initial training data. Each subsequent
+snapshot is evaluated using all earlier snapshots whose outcome
+windows have finished.
+
+The final prediction horizon excludes the partially recorded
+9 December 2011.
+
+### Leakage checks
+
+Features use transactions strictly before the cutoff.
+
+Labels use purchases in the half-open interval from the cutoff
+to 90 days later, accounting for refunds observed before that
+horizon ends.
+
+The test suite compares historical features calculated from a
+truncated transaction history against features calculated after
+adding future purchases, cancellations and country changes.
+
+It also checks cutoff boundaries, overlapping horizons, partial
+returns and the historical wholesale threshold.
+
+A later cancellation cannot retrospectively change a previously
+constructed snapshot. Consequently, a purchase that is still valid
+at prediction time may subsequently be reversed. This is an
+operational limitation of the available information.
+
+## C. Churn prediction
+
+The baseline estimates churn probabilities from historical recency
+bands with smoothing towards the training population's churn rate.
+
+The second model uses regularised logistic regression with RFM,
+customer tenure, product diversity, return behaviour, geography,
+wholesale behaviour and seasonal features.
+
+Skewed nonnegative features receive a log1p transformation.
+Imputation and standardisation are fitted independently on each
+training fold.
+
+### Out-of-time performance
+
+| Cutoff | Model | PR-AUC | ROC-AUC | Brier |
+|---|---|---:|---:|---:|
+| Oct 2010 | Recency | 0.3913 | 0.5426 | 0.2376 |
+| Oct 2010 | Logistic | 0.5654 | 0.7163 | 0.2064 |
+| Jan 2011 | Recency | 0.6627 | 0.6422 | 0.2555 |
+| Jan 2011 | Logistic | 0.7864 | 0.7726 | 0.2211 |
+| Apr 2011 | Recency | 0.4742 | 0.5754 | 0.2421 |
+| Apr 2011 | Logistic | 0.6213 | 0.7444 | 0.2031 |
+| Sep 2011 | Recency | 0.3790 | 0.5973 | 0.2304 |
+| Sep 2011 | Logistic | 0.5088 | 0.7348 | 0.2099 |
+
+PR-AUC is reported using average precision.
+
+Logistic regression performed better on all three metrics across
+the four evaluation windows.
+
+### Probability reliability
+
+![Reliability curves](reports/reliability.png)
+
+The final model predicted an average churn probability of 46.59%
+against observed churn of 30.99%.
+
+The model ranks customers reasonably well, but its probability
+estimates are sensitive to changes in the underlying churn rate.
+This limits confidence in absolute financial forecasts.
+
+## D. Budget allocation
+
+Default campaign assumptions:
+
+| Parameter | Value |
+|---|---:|
+| Budget | $2,850 |
+| Contact cost | $15 |
+| Gross margin | 30% |
+| Save rate | 25% |
+| Maximum contacts | 190 |
+
+Expected spending is the last 90 days of signed spending, floored
+at zero for targeting.
+
+### Targeting policies
+
+- **A — Recency.** Contact customers with the longest time since
+  their previous purchase.
+- **B — Churn risk.** Contact customers with the highest predicted
+  probability of churn.
+- **C — Expected value.** Contact customers with the highest positive
+  expected net value, subject to the available budget.
+
+Expected net value:
+
+```text
+P(churn) × save rate × gross margin × expected spending − contact cost
 ```
 
-Activate the virtual environment, then run:
+Historical simulated net profit:
+
+```text
+Observed churn × save rate × gross margin × expected spending − contact cost
+```
+
+The second calculation is summed across selected customers.
+Observed churn labels are used only after customer selection.
+
+### Simulated profit across evaluation windows
+
+| Cutoff | Recency | Churn risk | Expected value |
+|---|---:|---:|---:|
+| Oct 2010 | -$482.81 | -$1,795.86 | $7,245.75 |
+| Jan 2011 | $900.14 | -$1,604.67 | $12,053.72 |
+| Apr 2011 | -$364.29 | -$1,508.76 | $4,917.68 |
+| Sep 2011 | -$1,184.86 | -$1,779.63 | $3,321.46 |
+
+Expected-value targeting generated the highest simulated profit
+in every evaluation window.
+
+## Limitations
+
+- The assumed save rate has not been established through a
+  controlled retention experiment.
+- Historical spending is an imperfect proxy for future customer value.
+- The original transaction data use GBP. For the assignment simulation,
+  one historical pound is treated as one scenario dollar without
+  applying an exchange rate.
+- Customer return matching is approximate.
+- Missing customer identifiers limit the population represented
+  by the model.
+- Wholesale customers can disproportionately affect profit estimates.
+- The dataset contains limited seasonal cycles.
+- Churn represents 90-day inactivity rather than permanent departure.
+
+## Running the application
+
+Python 3.12 is used for development.
 
 ```bash
-python -m streamlit run app/main.py
+git clone https://github.com/ag-coder05/second-visit.git
+cd second-visit
+uv venv .venv --python 3.12
+uv pip install -r requirements.txt
+uv run --no-project python -m streamlit run app/main.py
+```
+
+The application uses precomputed predictions. Rebuilding the original
+transaction dataset is unnecessary for running the interface.
+
+## Reproducing the analysis
+
+Activate the virtual environment and install the development dependencies.
+
+```bash
+uv pip install -r requirements-dev.txt
+python -m src.download
+python -m src.explore
+python -m src.investigate
+python -m src.clean
+python -m src.returns
+python -m src.features
+python -m src.backtest
+python -m src.model
+python -m src.policies
+```
+
+To run the tests:
+
+```bash
+python -m pytest -v
 ```
 
 ## Project structure
 
-- `src/` — Data processing and modelling
-- `app/` — Interactive application
-- `tests/` — Validation and leakage checks
-- `results/` — Precomputed application data
-- `reports/` — Analysis and evaluation outputs
+```text
+app/                 Streamlit application and styling
+src/                 Data processing and analytical pipeline
+tests/               Leakage and campaign calculation tests
+reports/             Data-quality and evaluation reports
+results/             Precomputed predictions and campaign outputs
+data/raw/            Downloaded source data, excluded from Git
+data/processed/      Generated intermediate datasets, excluded from Git
+```
+
+## Dataset
+
+Chen, D. (2012). Online Retail II [Dataset].
+UCI Machine Learning Repository.
+
+[Dataset and documentation](https://archive.ics.uci.edu/dataset/502/online+retail+ii)
+· [DOI](https://doi.org/10.24432/C5CG6D)
+· [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
