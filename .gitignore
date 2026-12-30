@@ -1,0 +1,23 @@
+# Python environment
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local datasets
+data/raw/
+data/processed/
+
+# Editor and system files
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Local configuration
+.env
+.streamlit/secrets.toml
+
+# Assignment brief and working notes
+AntBox_Data_Scientist_Assignment.pdf
+PLAN.md
+tmp/
