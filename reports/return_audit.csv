@@ -1,0 +1,2 @@
+purchase_lines,cancellation_lines,fully_reversed_lines,partially_reversed_lines,unmatched_return_lines,gross_purchases_gbp,total_returns_gbp,matched_returns_gbp,unmatched_returns_gbp,remaining_purchase_gbp
+791045,18446,6066,9117,3087,17431551.178,1087882.14,740557.1,347325.04,16690994.078
