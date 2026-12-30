@@ -312,6 +312,88 @@ to a relatively small number of high-value outcomes.
 - [Wholesale sensitivity](reports/wholesale_sensitivity.csv)
 - [Profit concentration](reports/profit_concentration.csv)
 
+## Stretch 2 — Statistical drift and seasonality
+
+I compared six customer features across four evaluation windows
+using Population Stability Index (PSI) and the two-sample
+Kolmogorov–Smirnov (KS) statistic.
+
+The initial July 2010 training snapshot provides the reference
+population. PSI bin boundaries are fitted once using this snapshot
+and reused across comparisons.
+
+Empty bin proportions are floored at 1e-6 and renormalised
+to avoid undefined logarithms.
+
+### Feature drift
+
+| Feature | Oct 2010 PSI | Jan 2011 PSI | Apr 2011 PSI | Sep 2011 PSI |
+|---|---:|---:|---:|---:|
+| Recency | 0.0396 | 1.6049 | 0.0418 | 0.0474 |
+| 90-day frequency | 0.0032 | 0.0194 | 0.0146 | 0.0021 |
+| 180-day frequency | 0.0118 | 0.0049 | 0.0330 | 0.0131 |
+| 90-day spending | 0.0092 | 0.0262 | 0.0096 | 0.0082 |
+| Average order value | 0.0090 | 0.0087 | 0.0118 | 0.0069 |
+| Product diversity | 0.0070 | 0.0084 | 0.0154 | 0.0059 |
+
+Twenty-three of the 24 comparisons recorded PSI below 0.10.
+
+The PSI thresholds are descriptive monitoring guidelines.
+KS statistics are reported as distributional effect sizes.
+Repeated customers across windows and tied observations limit
+the interpretation of conventional independent-sample p-values.
+
+### Investigating January recency
+
+January 2011 recency produced PSI 1.6049 and KS 0.2256.
+Median recency increased from 28 to 40 days.
+
+The last recorded purchase before the January cutoff occurred
+on 23 December 2010. Consequently, the January snapshot contained
+no customers in the 0–3 day recency bin, compared with 231 in
+the reference population.
+
+This empty bin substantially increased PSI. The observed gap
+could reflect a holiday closure or incomplete transaction coverage.
+
+### Q4 seasonality
+
+| Metric | Non-Q4 | Q4 |
+|---|---:|---:|
+| Average monthly purchasing customers | 944.89 | 1,328.67 |
+| Average monthly purchase invoices | 1,331.83 | 2,036.33 |
+| Average daily net revenue | £19,363.59 | £29,571.68 |
+| Average daily purchase invoices | 43.89 | 66.63 |
+
+Average daily net revenue was 52.72% higher during the observed
+Q4 months. December 2011 was excluded because it was incomplete.
+
+Comparing the January snapshot's Q4 purchase history against
+the remaining snapshots produced recency PSI of 1.7609 and
+KS of 0.2511.
+
+The October prediction cutoff produced recency PSI of 0.1027
+and KS of 0.1376 against the other cutoffs.
+
+Each seasonal snapshot comparison contains only one Q4 window,
+so these findings cannot isolate a recurring seasonal effect.
+
+### Monitoring implications
+
+All six monitored features recorded PSI below 0.10 in September
+2011. Despite this, the model overestimated average churn by
+15.61 percentage points.
+
+A production monitoring process should track feature distributions,
+observed churn prevalence and probability calibration together.
+
+### Supporting reports
+
+- [Window-level PSI and KS](reports/drift_windows.csv)
+- [Seasonal drift comparisons](reports/drift_seasons.csv)
+- [Monthly transaction activity](reports/monthly_seasonality.csv)
+- [Observed and predicted churn](reports/target_drift.csv)
+
 ## Limitations
 
 - The assumed save rate has not been established through a
@@ -358,6 +440,7 @@ python -m src.backtest
 python -m src.model
 python -m src.policies
 python -m src.slices
+python -m src.drift
 ```
 
 To run the tests:
