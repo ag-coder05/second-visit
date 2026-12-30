@@ -335,6 +335,15 @@ if __name__ == "__main__":
         index=False,
     )
 
+        # Include the final customer table in the submission outputs.
+    results_dir = ROOT / "results"
+    results_dir.mkdir(parents=True, exist_ok=True)
+
+    customers.to_csv(
+        results_dir / "customers.csv",
+        index=False,
+    )
+
     summary = pd.DataFrame([{
         "cutoff": cutoff.date(),
         "total_customers": len(customers),

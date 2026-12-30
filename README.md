@@ -149,6 +149,38 @@ constructed snapshot. Consequently, a purchase that is still valid
 at prediction time may subsequently be reversed. This is an
 operational limitation of the available information.
 
+### Late cancellations and point-in-time information
+
+A purchase may be recorded before a prediction cutoff and
+subsequently cancelled. At the time of prediction, the eventual
+cancellation is unknown.
+
+I interpreted the leakage requirement using point-in-time transaction
+availability. Each snapshot includes only purchases and cancellations
+recorded before its cutoff. Fully reversed purchases known at that
+time are excluded from valid purchase activity.
+
+A stricter retrospective exclusion of every purchase eventually
+cancelled would require information from after the prediction date.
+I therefore measured the impact of these later reversals separately.
+
+| Cutoff | Fully reversed historical invoices | Customers losing active status retrospectively |
+|---|---:|---:|
+| July 2010 | 2 | 0 |
+| October 2010 | 14 | 6 |
+| January 2011 | 8 | 1 |
+| April 2011 | 5 | 1 |
+| September 2011 | 3 | 1 |
+
+These counts use the available transaction history through the end
+of the dataset and the project's approximate return-matching rule.
+Later cutoffs have less follow-up time.
+
+The retrospective diagnostic is excluded from model training,
+customer eligibility decisions and policy selection.
+
+[Late cancellation audit](reports/late_returns.csv)
+
 ## C. Churn prediction
 
 The baseline estimates churn probabilities from historical recency
@@ -190,6 +222,16 @@ against observed churn of 30.99%.
 The model ranks customers reasonably well, but its probability
 estimates are sensitive to changes in the underlying churn rate.
 This limits confidence in absolute financial forecasts.
+
+I chose regularised logistic regression because the available
+customer features are relatively compact, probability estimates
+are needed for financial targeting and model coefficients provide
+an interpretable starting point.
+
+The regularisation strength was fixed before final evaluation.
+The preprocessing pipeline was fitted separately on each training
+population. Customer identifiers and future outcomes were excluded
+from the model inputs.
 
 ## D. Budget allocation
 
@@ -456,11 +498,12 @@ The interactive application includes a heatmap for each policy.
 | Churn risk | 66.57% | 79.88% |
 | Expected value | 11.55% | 13.85% |
 
-The required save rate for a fixed customer selection is:
+The required save rate for a fixed customer selection is
 
 ```text
 Total campaign expenditure /
 (Gross margin × Historical spending of selected churners)
+```
 
 ### Sensitivity to campaign effectiveness
 
@@ -540,6 +583,7 @@ python -m src.clean
 python -m src.returns
 python -m src.features
 python -m src.backtest
+python -m src.late_returns
 python -m src.model
 python -m src.policies
 python -m src.slices
